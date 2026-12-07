@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estudo: Artrópodes das Furnas do Cavalum</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+:root{--bg:#15100c;--card:#201813;--line:#3b2e24;--teal:#a86a37;--teal-d:#8a5429;--tx:#efe6dc;--mut:#a8998a;--r:12px;
+  font-family:"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;color:var(--tx);background:var(--bg);color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{display:grid;grid-template-columns:65fr 35fr}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* left stage */
+.stage{position:relative;min-width:0;background:radial-gradient(ellipse at 50% 45%,#2a2019 0%,var(--bg) 70%)}
+.stage-head{position:absolute;top:22px;left:28px;z-index:3;pointer-events:none}
+.stage-head h1{font-size:15px;font-weight:600;letter-spacing:.01em}
+.stage-head p{font-size:13px;color:var(--mut);margin-top:3px;min-height:1.2em}
+.view{position:absolute;inset:0;width:100%;height:100%;--poster-color:transparent;background:transparent}
+.view img{width:100%;height:100%;object-fit:contain;display:block}
+.fallback{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:2rem;color:var(--mut);font-size:14px;line-height:1.5;z-index:1}
+.fallback.on{display:grid}
+.fallback b{display:block;color:var(--tx);font-size:16px;margin-bottom:6px}
+.scale{position:absolute;left:28px;bottom:24px;z-index:3;font-size:12px;color:var(--mut);pointer-events:none}
+.scale i{display:block;width:44px;height:7px;border:1.5px solid var(--mut);border-top:0;margin-bottom:5px}
+.scale.pulse i{border-color:var(--teal);animation:pl 1.2s ease-in-out 3}
+@keyframes pl{50%{transform:scaleX(1.4)}}
+
+/* hotspots */
+.hs{position:relative;width:28px;height:28px;border-radius:50%;border:1.5px solid #d8c9b8;background:rgba(21,16,12,.82);color:var(--tx);font-size:11px;font-weight:600;display:grid;place-items:center;padding:0}
+.hs:hover,.hs[aria-expanded=true]{background:var(--teal);border-color:var(--teal)}
+.hs .tip{position:absolute;left:36px;top:50%;transform:translateY(-50%);width:210px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px;text-align:left;font-size:12px;font-weight:400;line-height:1.45;color:var(--mut);display:none;pointer-events:none;z-index:5}
+.hs .tip b{display:block;color:var(--tx);font-size:12.5px;margin-bottom:2px}
+.hs:hover .tip,.hs:focus-visible .tip,.hs[aria-expanded=true] .tip{display:block}
+
+.hs.flip .tip{left:auto;right:36px}
+#gl canvas{width:100%!important;height:100%!important}
+.scale{padding:7px 11px;background:rgba(32,24,19,.85);border:1px solid var(--line);border-radius:8px;font-size:12px}
+body.m-st .d3-only,body.m-3d .st-only{display:none!important}
+#menu{position:fixed;inset:0;z-index:100;display:grid;grid-template-columns:1fr 1fr;background:var(--bg)}
+#menu.off{display:none}
+#menu button{display:grid;place-items:center;border:0;border-radius:0;background:var(--card);color:var(--tx);font-size:clamp(96px,26vmin,280px);font-weight:300;line-height:1;transition:background .2s,color .2s}
+#menu button+button{border-left:1px solid var(--line)}
+#menu button:hover,#menu button:focus-visible{background:#2c221a;color:var(--teal);outline:none}
+#img{position:absolute;left:0;top:0;width:auto;height:auto;max-width:none;object-fit:initial;transform-origin:0 0;transition:transform .9s cubic-bezier(.4,0,.2,1)}
+.view.photo::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 110px 45px var(--bg)}
+.bar .thumb .tc{display:block;position:relative;width:100%;height:100%;overflow:hidden;border-radius:5px;background:#0e0a07}
+.bar .thumb .tc img{position:absolute;left:0;top:0;width:auto;height:auto;max-width:none;object-fit:initial;transform-origin:0 0;border-radius:0}
+/* toolbar */
+.bar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%) translateY(8px);z-index:4;display:flex;align-items:center;gap:6px;padding:7px;background:rgba(32,24,19,.92);border:1px solid var(--line);border-radius:12px;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;max-width:calc(100% - 40px)}
+.bar.on{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+.bar button{background:#2d231b;border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-size:13px;white-space:nowrap}
+.bar button:hover{border-color:var(--teal)}
+.bar button[aria-pressed=true]{background:var(--teal-d);border-color:var(--teal)}
+.bar .sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.bar .live{display:flex;align-items:center;gap:7px;font-size:13px;padding:0 6px;color:var(--tx);white-space:nowrap}
+.bar .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal)}
+.bar .thumb{padding:3px;width:84px;height:58px}
+.bar .thumb img{width:100%;height:100%;object-fit:cover;border-radius:5px;display:block}
+.bar .thumb[aria-pressed=true]{outline:2px solid var(--teal);outline-offset:0}
+
+/* right card */
+aside{padding:22px;min-width:0;min-height:0;display:flex}
+.card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.study{font-size:13px;color:var(--mut)}
+.prog{display:flex;align-items:center;gap:14px;margin:14px 0 16px;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:14px}
+.prog .track{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog .fill{height:100%;background:var(--teal);border-radius:3px;transition:width .5s ease}
+.body{flex:1;min-height:0;overflow-y:auto;padding-right:6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.body h2{font-size:22px;line-height:1.25;font-weight:600}
+.body .sub{font-size:14px;color:var(--mut);margin:6px 0 14px}
+.body p{font-size:14.5px;line-height:1.6;max-width:62ch}
+.body p strong{font-weight:600;color:#fff}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:16px;margin-top:14px;border-top:1px solid var(--line)}
+.nav button{border:0;border-radius:8px;padding:10px 18px;font-size:14px;background:transparent;color:var(--mut)}
+.nav button:hover:not(:disabled){color:var(--tx)}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav #next{background:var(--teal);color:#fff;font-weight:600}
+.nav #next:hover:not(:disabled){background:var(--teal-d)}
+.nav #next:disabled{visibility:hidden}
+
+/* ===== layout bloqueado: informação ao lado e etapas em baixo, em qualquer ecrã ===== */
+body{grid-template-columns:minmax(0,65fr) minmax(0,35fr)}
+.stage,.view{overflow:hidden}
+aside{padding:clamp(6px,1.2vw,22px)}
+.card{padding:clamp(10px,1.4vw,20px) clamp(10px,1.6vw,22px);border-radius:clamp(8px,1vw,14px)}
+.study{font-size:clamp(10px,.95vw,13px)}
+.prog{margin:clamp(8px,1vw,14px) 0 clamp(8px,1.1vw,16px);padding-bottom:clamp(8px,1.1vw,16px);font-size:clamp(11px,1vw,14px);gap:clamp(8px,1vw,14px)}
+.body h2{font-size:clamp(15px,1.7vw,22px)}
+.body .sub{font-size:clamp(11px,1vw,14px);margin:4px 0 clamp(8px,1vw,14px)}
+.body p{font-size:clamp(11px,1.05vw,14.5px);line-height:1.55}
+.nav{padding-top:clamp(8px,1.1vw,16px);margin-top:clamp(8px,1vw,14px)}
+.nav button{padding:clamp(6px,.8vw,10px) clamp(10px,1.3vw,18px);font-size:clamp(11px,1vw,14px)}
+.stage-head{top:clamp(10px,1.6vw,22px);left:clamp(12px,2vw,28px)}
+.stage-head h1{font-size:clamp(12px,1.1vw,15px)}
+.stage-head p{font-size:clamp(10px,.95vw,13px)}
+.bar{bottom:clamp(8px,1.5vw,20px);flex-wrap:wrap;justify-content:center;gap:clamp(3px,.45vw,6px);padding:clamp(4px,.5vw,7px)}
+.bar button{padding:clamp(4px,.6vw,8px) clamp(6px,1vw,13px);font-size:clamp(10px,.95vw,13px)}
+.bar .live{font-size:clamp(10px,.95vw,13px)}
+.bar .thumb{width:clamp(52px,6vw,84px);height:clamp(38px,4.3vw,58px);padding:3px}
+.scale{left:clamp(12px,2vw,28px);bottom:clamp(10px,1.6vw,24px);font-size:clamp(10px,.9vw,12px);padding:clamp(4px,.5vw,7px) clamp(6px,.8vw,11px)}
+.chip{position:absolute;top:clamp(10px,1.6vw,22px);right:clamp(12px,1.8vw,24px);z-index:5;background:rgba(32,24,19,.85);border:1px solid var(--line);border-radius:8px;padding:clamp(4px,.55vw,7px) clamp(8px,1vw,12px);font-size:clamp(10px,.95vw,13px);color:var(--mut)}
+.chip:hover{color:var(--tx);border-color:var(--teal)}
+/* números flutuantes: discretos, nítidos ao passar o rato */
+.hs{opacity:.4;transition:opacity .2s,background .2s,border-color .2s;width:clamp(22px,2.1vw,28px);height:clamp(22px,2.1vw,28px);font-size:clamp(9px,.85vw,11px)}
+.hs:hover,.hs:focus-visible,.hs[aria-expanded=true]{opacity:1}
+.hs.occ{opacity:0!important;pointer-events:none}
+.hs.off{display:none!important}
+.hs .tip{width:clamp(150px,15vw,210px)}
+/* sem deslocamentos nem transbordos em ecrãs estreitos */
+html,body{overflow:hidden;overflow:clip}
+.stage{overflow:hidden;overflow:clip}
+aside,.card{min-width:0}
+.card{overflow:hidden}
+.nav{gap:clamp(4px,.6vw,10px)}
+.nav button{min-width:0;flex:1 1 0;white-space:nowrap;padding-left:clamp(4px,1vw,18px);padding-right:clamp(4px,1vw,18px)}
+.nav #next{flex:1.2 1 0}
+/* etiqueta de tamanho real: por baixo do título, para nunca colidir com a barra inferior */
+.scale{bottom:auto;top:calc(clamp(10px,1.6vw,22px) + clamp(34px,3.6vw,46px))}
+/* telemóvel na vertical: pede para rodar para a horizontal */
+#rotate{position:fixed;inset:0;z-index:300;display:none;place-items:center;align-content:center;gap:18px;background:var(--bg);color:var(--tx);text-align:center;padding:24px;font-size:16px;line-height:1.4}
+#rotate svg{width:72px;height:72px;stroke:var(--teal);animation:rot 2.4s ease-in-out infinite}
+@keyframes rot{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse) and (max-width:600px){#rotate{display:grid}}
+/* ===== vistas em cima (menu recolhível); animação em baixo à esquerda; telemóvel na horizontal ===== */
+.bar{top:calc(clamp(10px,1.6vw,22px) + clamp(34px,3.6vw,46px) + 4px);bottom:auto;transform:translateX(-50%) translateY(-8px);max-width:calc(100% - 24px)}
+.bar.on{transform:translateX(-50%)}
+.bar{width:max-content}
+.bar .vtoggle{display:flex;align-items:center;gap:6px;background:transparent;border-color:transparent;color:var(--mut)}
+.bar .vtoggle b{font-weight:400;font-size:.9em}
+.bar .vtoggle:hover{color:var(--tx);border-color:var(--teal)}
+.bar.collapsed>:not(.vtoggle){display:none!important}
+.animbtn{position:absolute;left:clamp(12px,2vw,28px);bottom:clamp(10px,1.6vw,24px);z-index:5;background:rgba(32,24,19,.85);border:1px solid var(--line);border-radius:8px;padding:clamp(5px,.6vw,8px) clamp(8px,1.1vw,13px);font-size:clamp(10px,.95vw,13px);color:var(--mut);opacity:0;pointer-events:none;transition:opacity .35s,color .2s,border-color .2s}
+.animbtn.on{opacity:1;pointer-events:auto}
+.animbtn[aria-pressed=true]{color:var(--tx);border-color:var(--teal)}
+.animbtn:hover{color:var(--tx)}
+.scale{top:auto;left:auto;right:clamp(12px,2vw,28px);bottom:clamp(10px,1.6vw,24px)}
+.stage-head h1{display:flex;align-items:center;gap:10px}
+.stage-head .live{display:inline-flex;align-items:center;gap:6px;font-size:clamp(10px,.9vw,12px);font-weight:400;color:var(--tx);padding:2px 9px;border:1px solid var(--line);border-radius:999px;background:rgba(32,24,19,.6);white-space:nowrap;opacity:0;transition:opacity .35s}
+.stage-head .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.stage-head .live.on{opacity:1}
+/* ===== ecrã inteiro do visualizador ===== */
+.fsbtn{position:absolute;top:clamp(10px,1.6vw,22px);right:clamp(12px,1.8vw,24px);z-index:6;width:clamp(28px,2.6vw,34px);height:clamp(28px,2.6vw,34px);display:grid;place-items:center;padding:0;background:rgba(32,24,19,.85);border:1px solid var(--line);border-radius:8px;color:var(--mut)}
+.fsbtn:hover{color:var(--tx);border-color:var(--teal)}
+.fsbtn .ic-exit{display:none}
+.fsbtn[aria-pressed=true] .ic-enter{display:none}
+.fsbtn[aria-pressed=true] .ic-exit{display:block}
+.chip{right:calc(clamp(12px,1.8vw,24px) + clamp(28px,2.6vw,34px) + 8px)}
+.stage.pfs{position:fixed;inset:0;z-index:150;width:auto;height:auto}
+.stage:fullscreen{width:100%;height:100%}
+/* ===== menu de vistas no cabeçalho (passa para a linha seguinte se não houver espaço) ===== */
+.stage-head{left:0;right:0;padding:0 clamp(84px,17vw,230px) 0 clamp(12px,2vw,28px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(6px,1vw,12px) clamp(10px,1.4vw,20px)}
+body.m-3d .stage-head{padding-right:clamp(120px,14vw,190px)}
+body.m-st .stage-head{padding-right:clamp(48px,6vw,64px)}
+.stage-head{flex-wrap:nowrap}
+.stage-head .bar{position:absolute;left:50%;top:0;bottom:auto;margin:0;z-index:4;flex-wrap:nowrap;width:max-content;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;transform:translateX(-50%) translateY(-8px)!important}
+.stage-head .bar.on{transform:translateX(-50%)!important}
+.stage-head .bar::-webkit-scrollbar{display:none}
+.stage-head .bar>*{flex:0 0 auto}
+.stage-head .bar .thumb{flex:0 1 auto;min-width:40px}
+.titles{transition:opacity .25s}
+.titles.dim{opacity:0;pointer-events:none}
+/* ===== painel de controlos colapsável, por baixo do modelo; topo informativo ===== */
+.view{inset:0 0 var(--dock-h,0px) 0;width:auto;height:auto}
+.stage-head{display:block;padding:0 0 0 clamp(12px,2vw,28px)}
+.titles.dim{opacity:1}
+.scale{top:clamp(10px,1.6vw,22px);bottom:auto;left:auto;right:calc(clamp(12px,1.8vw,24px) + clamp(28px,2.6vw,34px) + 8px);height:clamp(28px,2.6vw,34px);display:flex;align-items:center;padding:0 clamp(8px,1vw,12px)}
+.dock{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;padding:0 clamp(8px,1.4vw,18px) clamp(6px,1vw,14px);opacity:0;pointer-events:none;transition:opacity .35s}
+.dock.on{opacity:1;pointer-events:auto}
+.dock-handle{display:flex;align-items:center;gap:6px;background:rgba(32,24,19,.92);border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;padding:clamp(3px,.4vw,5px) clamp(10px,1.2vw,16px);font-size:clamp(10px,.9vw,12px);color:var(--mut)}
+.dock-handle:hover{color:var(--tx)}
+.dock-handle b{font-weight:400}
+.dock-body{display:grid;grid-template-columns:auto minmax(0,1fr);width:100%;background:rgba(32,24,19,.92);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+body.m-st .dock-body{grid-template-columns:minmax(0,1fr)}
+.dock-side{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:clamp(6px,.8vw,10px);border-right:1px solid var(--line)}
+.dock-views{display:flex;align-items:center;justify-content:center;min-width:0;padding:clamp(6px,.8vw,10px);overflow-x:auto;scrollbar-width:none}
+.dock-views::-webkit-scrollbar{display:none}
+.dock.collapsed .dock-body{display:none}
+.dock.collapsed .dock-handle{border-bottom:1px solid var(--line);border-radius:8px}
+.dock .bar{position:static;top:auto;left:auto;bottom:auto;transform:none!important;opacity:1;pointer-events:auto;background:none;border:0;padding:0;margin:0;max-width:none;width:auto;flex-wrap:nowrap;overflow:visible;z-index:auto}
+.dock .bar>*{flex:0 0 auto}
+.dbtn{background:#2d231b;border:1px solid var(--line);border-radius:8px;padding:clamp(4px,.6vw,8px) clamp(8px,1.1vw,13px);font-size:clamp(10px,.95vw,13px);color:var(--mut);white-space:nowrap;text-align:left}
+.dbtn:hover{color:var(--tx);border-color:var(--teal)}
+.dbtn[aria-pressed=true]{color:var(--tx);border-color:var(--teal)}
+/* vistas: cada uma ocupa uma célula igual, a toda a largura e altura da tabela */
+.dock-views{align-items:stretch;padding:clamp(5px,.7vw,9px)}
+.dock .bar{align-self:stretch;width:100%;gap:clamp(5px,.7vw,9px)}
+.dock .bar>*{flex:1 1 0;min-width:0}
+.dock .bar button:not(.thumb){display:grid;place-items:center;text-align:center;padding:clamp(8px,1.3vw,18px) clamp(6px,.9vw,14px);font-size:clamp(11px,1.05vw,14px);white-space:normal;line-height:1.25}
+.dock .bar .thumb{width:auto;height:clamp(56px,7vw,92px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="rotate" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div>Rode o telemóvel<br>para a horizontal</div></div>
+<div id="menu" role="group" aria-label="Opções">
+  <button data-mode="st" aria-label="Opção 1">1</button>
+  <button data-mode="3d" aria-label="Opção 2">2</button>
+</div>
+<main class="stage">
+  <div class="stage-head"><div class="titles"><h1>Paraliochthonius cavalensis<span class="live d3-only" id="live3d">Exploração 360°</span></h1><p id="hint"></p></div>
+  </div>
+  <button class="fsbtn" id="fsToggle" aria-pressed="false" aria-label="Ecrã inteiro" title="Ecrã inteiro">
+    <svg class="ic-enter" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    <svg class="ic-exit" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+  </button>
+  <div id="gl" class="view d3-only" role="img" aria-label="Modelo 3D de Paraliochthonius cavalensis"></div>
+  <div class="view st-only photo" id="view"><img id="img" alt="Fotografia de Paraliochthonius cavalensis"></div>
+  <div class="fallback" id="fb"><div><b></b></div></div>
+  <div class="scale" id="scale">Tamanho real: 1,8–2,1 mm</div>
+  <div class="dock" id="dock" role="region" aria-label="Controlos do visualizador">
+    <button class="dock-handle" id="dockToggle" aria-expanded="true" aria-label="Mostrar ou ocultar os controlos"><span>Controlos</span><b>▾</b></button>
+    <div class="dock-body">
+      <div class="dock-side d3-only">
+        <button class="dbtn" id="hsToggle" aria-pressed="true">Ocultar números</button>
+        <button class="dbtn" id="animToggle" aria-pressed="true" hidden>Animação: ligada</button>
+      </div>
+      <div class="dock-views">
+        <div class="bar d3-only" id="bar" role="toolbar" aria-label="Atalhos de câmara"><button data-cam="0" aria-pressed="true">1. Visão Geral</button>
+<button data-cam="1" aria-pressed="false">2. Pedipalpos</button>
+<button data-cam="2" aria-pressed="false">3. Abdómen</button>
+<button data-cam="3" aria-pressed="false">4. Vista Superior</button>
+</div>
+        <div class="bar st-only" id="barSt" role="toolbar" aria-label="Miniaturas das imagens"><button class="thumb" data-img="0" aria-pressed="true" aria-label="Imagem 1"><span class="tc"><img data-src="./pseudoescorpiao.jpg" alt=""></span></button><button class="thumb" data-img="1" aria-pressed="false" aria-label="Imagem 2"><span class="tc"><img data-src="./pseudoescorpiao.jpg" alt=""></span></button><button class="thumb" data-img="2" aria-pressed="false" aria-label="Imagem 3"><span class="tc"><img data-src="./pseudoescorpiao.jpg" alt=""></span></button><button class="thumb" data-img="3" aria-pressed="false" aria-label="Imagem 4"><span class="tc"><img data-src="./pseudoescorpiao.jpg" alt=""></span></button></div>
+      </div>
+    </div>
+  </div>
+</main>
+<aside>
+  <section class="card">
+    <div class="study">Estudo: Artrópodes das Furnas do Cavalum</div>
+    <div class="prog"><span id="phase">Fase 1 / 4</span><div class="track"><div class="fill" id="fill"></div></div></div>
+    <div class="body" id="body" aria-live="polite"></div>
+    <div class="nav"><button id="prev">&lsaquo; Anterior</button><button id="next">Seguinte &rsaquo;</button></div>
+  </section>
+</aside>
+<script>
+const STEPS=[
+{t:"Um Habitante Exclusivo das Profundezas da Madeira",s:"<em>Paraliochthonius cavalensis</em> (Pseudoscorpiones, Chthoniidae)",
+ p:`Descoberto cientificamente em 2004, o <em>Paraliochthonius cavalensis</em> é o primeiro pseudoescorpião <strong>troglóbio</strong> conhecido em todo o arquipélago da Madeira — um termo que designa espécies estritamente adaptadas à vida permanente no interior de cavernas e incapazes de sobreviver à superfície. Esta espécie é endémica dos tubos de lava vulcânica das <strong>Grutas do Cavalum</strong>, situadas no concelho de <strong>Machico</strong> (Ilha da Madeira), onde habita zonas profundas e húmidas a dezenas de metros da entrada. Apesar de possuir pinças (pedipalpos) semelhantes às de um escorpião, não tem cauda nem ferrão venenoso, mede apenas cerca de <strong>1,8 a 2,1 milímetros</strong> de comprimento e é totalmente inofensivo para o ser humano.`},
+{t:"Sentir e Caçar sem Olhos",s:"Morfologia de Precisão na Ausência de Luz",
+ p:`Como vive na escuridão total dos tubos vulcânicos, o <em>Paraliochthonius cavalensis</em> apresenta uma adaptação clássica dos animais cavernícolas: a <strong>ausência completa de olhos ou manchas oculares</strong> (anoftalmia), uma vez que a visão deixa de ter utilidade evolutiva neste ambiente. Para compensar, desenvolveu apêndices longos e esbeltos. Os seus <strong>pedipalpos (pinças)</strong> alongados — dotados de dentes em forma de serra e longas <strong>sedas sensoriais e tricobótrios</strong> (pelos táteis microscópicos) — funcionam como radares de alta precisão que detetam as mais subtis vibrações no ar e movimentos sobre a rocha húmida, permitindo-lhe localizar pequenas presas como colêmbolos sem nunca precisar de ver.`},
+{t:"Um Exoesqueleto Despigmentado e Predador Discreto",s:"Ecologia e Equilíbrio Subterrâneo",
+ p:`Outra adaptação marcante desta espécie à vida subterrânea é a <strong>despigmentação e o amolecimento parcial do exoesqueleto</strong>. Sem exposição à radiação solar, o animal não necessita de produzir pigmentos escuros protetores, apresentando um abdómen pálido e translúcido em contraste com o tom pardo-rojizo suave das pinças e do cefalotórax. No ecossistema das Grutas do Cavalum, este diminuto aracnídeo atua como um <strong>predador especializado</strong> de invertebrados ainda menores, desempenhando um papel essencial na regulação das cadeias alimentares subterrâneas e na manutenção do equilíbrio ecológico deste habitat insular único.`},
+{t:"Proteger um Ecossistema Extremamente Frágil",s:"Ameaças e Ética Científica",
+ p:`Por viverem num espaço restrito e isolado, estas populações enfrentam graves ameaças: a <strong>perturbação humana direta</strong> (visitas não regulamentadas, pisoteio do solo húmido, poluição e alteração da luz/temperatura), a <strong>falta de proteção legal formal</strong> e as <strong>alterações climáticas</strong>, que afetam a humidade estável exigida pela espécie. Além disso, <strong>nunca se devem recolher artrópodes vivos para exposição ou divulgação pública</strong>: como a população é muito reduzida e altamente sensível às condições de temperatura e humidade da gruta, a remoção de indivíduos provoca elevada mortalidade e pode comprometer a sobrevivência da espécie. Ferramentas digitais em 3D permitem conhecer e valorizar esta fauna sem perturbar o seu refúgio natural.`}
+];
+const $=id=>document.getElementById(id);
+let step=0, free=false;
+
+function renderText(){
+  const s=STEPS[step];
+  $("body").innerHTML=`<h2>${s.t}</h2><div class="sub">${s.s}</div><p>${s.p}</p>`;
+  $("body").scrollTop=0;
+  $("phase").textContent=`Fase ${step+1} / 4`;
+  $("fill").style.width=((step+1)/4*100)+"%";
+  $("prev").disabled=step===0;
+  const n=$("next");
+  if(step<3){n.textContent="Seguinte ›";n.disabled=false}
+  else if(!free){n.textContent="Explorar Livremente";n.disabled=false}
+  else{n.disabled=true}
+}
+function go(i){step=i;renderText();onStep(i)}
+function unlock(){free=true;$("live3d").classList.add("on");$("dock").classList.add("on");sizeDock();renderText();onUnlock()}
+$("prev").onclick=()=>step>0&&go(step-1);
+$("next").onclick=()=>{if(step<3)go(step+1);else if(!free)unlock()};
+
+
+window.__step=0;window.__free=false;window.MODE=null;window.API={step(){},unlock(){}};
+const imgEl=$("img");
+const PHOTO="./pseudoescorpiao.jpg";
+/* Enquadramentos da fotografia, como fração da imagem [x0,y0,x1,y1] */
+const CROPS=[[.117,.044,.829,.833],[.146,.073,.619,.643],[.456,.468,.806,.819],[0,0,1,1]];
+let curSt=0;
+function placeCrop(el,w,h,c,m,cover){
+  const nw=el.naturalWidth,nh=el.naturalHeight;if(!nw||!w)return;
+  el.style.width=nw+"px";el.style.height=nh+"px";
+  const rw=(c[2]-c[0])*nw,rh=(c[3]-c[1])*nh,s=(cover?Math.max:Math.min)(w/rw,h/rh)*m,cx=(c[0]+c[2])/2*nw,cy=(c[1]+c[3])/2*nh;
+  el.style.transform=`translate(${w/2-cx*s}px,${h/2-cy*s}px) scale(${s})`;
+}
+function placeThumbs(){document.querySelectorAll(".tc").forEach((tc,i)=>placeCrop(tc.querySelector("img"),tc.clientWidth,tc.clientHeight,CROPS[i],1,true))}
+function showSt(i,instant){
+  curSt=i;$("fb").classList.remove("on");
+  const v=$("view");
+  if(instant)imgEl.style.transition="none";
+  placeCrop(imgEl,v.clientWidth,v.clientHeight,CROPS[i],.92);
+  if(instant){void imgEl.offsetWidth;imgEl.style.transition=""}
+  document.querySelectorAll("[data-img]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.img==i));
+}
+imgEl.addEventListener("load",()=>{if(window.MODE==="st")showSt(curSt,true)});
+imgEl.addEventListener("error",()=>{if(window.MODE!=="st")return;imgEl.style.display="none";
+  $("fb").innerHTML="<div><b>Imagem não encontrada</b>Coloque o ficheiro <code>pseudoescorpiao.jpg</code> na mesma pasta desta página e recarregue.</div>";$("fb").classList.add("on")});
+document.querySelectorAll(".tc img").forEach(t=>t.addEventListener("load",placeThumbs));
+new ResizeObserver(()=>{if(window.MODE==="st"){showSt(curSt,true);placeThumbs()}}).observe($("view"));
+function onStep(i){window.__step=i;if(window.MODE==="st")showSt(i);else if(window.MODE==="3d")API.step(i)}
+function onUnlock(){window.__free=true;if(window.MODE==="st")$("hint").textContent="Escolha uma imagem para rever";else API.unlock()}
+document.querySelectorAll("[data-img]").forEach(b=>b.onclick=()=>showSt(+b.dataset.img));
+function lockLandscape(){
+  try{
+    if(!matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)>600)return;
+    const lock=()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})};
+    const el=document.documentElement;
+    if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().then(lock,()=>{});else lock();
+  }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',()=>{const r=document.getElementById('rotate');if(r)r.addEventListener('click',lockLandscape)});
+function sizeDock(){const d=$('dock');document.querySelector('.stage').style.setProperty('--dock-h',d.classList.contains('on')?d.offsetHeight+'px':'0px')}
+$('dockToggle').onclick=()=>{
+  const d=$('dock'),c=!d.classList.contains('collapsed');
+  d.classList.toggle('collapsed',c);$('dockToggle').setAttribute('aria-expanded',String(!c));
+  $('dockToggle').querySelector('b').textContent=c?'▴':'▾';sizeDock();
+};
+new ResizeObserver(()=>{sizeDock();if(window.MODE==='st')placeThumbs()}).observe($('dock'));
+/* ---- ecrã inteiro do visualizador (com alternativa para browsers sem a API, como o Safari do iPhone) ---- */
+const stageEl=document.querySelector('.stage'),fsBtn=$('fsToggle');
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const isFull=()=>fsEl()===stageEl||stageEl.classList.contains('pfs');
+function syncFs(){const on=isFull();fsBtn.setAttribute('aria-pressed',String(on));const t=on?'Sair do ecrã inteiro':'Ecrã inteiro';fsBtn.setAttribute('aria-label',t);fsBtn.title=t}
+async function toggleFull(){
+  if(isFull()){
+    stageEl.classList.remove('pfs');
+    if(fsEl()===stageEl){try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+  }else{
+    const rq=stageEl.requestFullscreen||stageEl.webkitRequestFullscreen;
+    if(rq){try{await rq.call(stageEl)}catch(e){stageEl.classList.add('pfs')}}else stageEl.classList.add('pfs');
+  }
+  syncFs();
+}
+fsBtn.onclick=toggleFull;
+document.addEventListener('fullscreenchange',syncFs);document.addEventListener('webkitfullscreenchange',syncFs);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&stageEl.classList.contains('pfs')){stageEl.classList.remove('pfs');syncFs()}});
+function choose(mode){
+  lockLandscape();
+  window.MODE=mode;document.body.classList.add(mode==="st"?"m-st":"m-3d");$("menu").classList.add("off");
+  renderText();
+  if(mode==="st"){document.querySelectorAll("[data-src]").forEach(i=>i.src=i.dataset.src);imgEl.src=PHOTO;showSt(0,true)}
+  else{const go=()=>window.start3D&&window.start3D();document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go()}
+}
+
+renderText();
+$("menu").querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>choose(b.dataset.mode));
+addEventListener("keydown",e=>{if(window.MODE)return;if(e.key==="1")choose("st");if(e.key==="2")choose("3d")});
+{const q=new URLSearchParams(location.search).get("v");if(q==="1")choose("st");else if(q==="2")choose("3d")}
+</script>
+
+<script type="module">
+window.start3D=async()=>{
+const THREE=await import('three');
+const {FBXLoader}=await import('three/addons/loaders/FBXLoader.js');
+const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+const {RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js');
+const {toCreasedNormals}=await import('three/addons/utils/BufferGeometryUtils.js');
+
+
+/* ================= CONFIGURAÇÃO ================= */
+const MODEL_URL  = "./model/pseudoscorpion.fbx";  // caminho do modelo
+const TEXTURE_URL = "";                           // opcional: PNG/JPG cozinhado, ex. "./model/textura.png"
+const ORIENT = [0,180,0];                           // rotação extra em graus [x,y,z] se o modelo estiver deitado/virado
+/* Brilho do material (0 a 1). Mais rugosidade = mais mate; mais verniz = reflexo brilhante tipo quitina. */
+const ROUGHNESS = 0.32;      // 0.2 muito brilhante · 0.7 mate
+const CLEARCOAT = 0.2;       // camada de verniz (0 = desligado)
+const CLEARCOAT_ROUGHNESS = 0.22;
+const ENV_INTENSITY = 0.9;   // força dos reflexos do ambiente
+const BODY_CONTRAST = 1.2;  // contraste do corpo e presas (1 = original; mais alto = escuros mais escuros)
+const BODY_SATURATION = 1.0; // saturação do corpo e presas (1 = original)
+/* Presas (quelíceras): objetos cujo nome corresponda a FANG_MATCH recebem contraste próprio e ficam mais escuras */
+const FANG_MATCH = /fang|presa|chel|quel/i;
+const FANG_CONTRAST = 1.7;
+const FANG_DARKEN = 0.8;     // 1 = sem escurecer
+const DIFFUSE = 0.86;        // brilho da cor base (1 = original, mais baixo = mais escuro)
+/* Cor das patas: gradiente do corpo até à ponta (cores por ordem). Só afeta objetos cujo nome corresponda a LEG_MATCH.
+   Os nomes dos objetos do modelo aparecem na Console (F12) ao carregar. */
+const LEG_RECOLOR = true;
+const LEG_MATCH = /leg|pata/i;
+const LEG_RED = "#802813";      // vermelho (articulações e pontas das garras)
+const LEG_RED_SPREAD = 0.98;     // largura do vermelho: mais alto = mais vermelho em cada segmento (0.7 = pouco)
+const LEG_INNER_RED = "#9f2813";  // vermelho forte da parte interior das patas (junto/sob o corpo)
+const LEG_INNER_REACH = 0.4;     // até onde vai, como fração do comprimento da pata (0.4 = 40%)
+const LEG_INNER_STRENGTH = 0.72; // 0 = desligado · 1 = vermelho total junto ao corpo
+const LEG_ORANGE = "#d68c3f";   // laranja (meio de cada segmento)
+const LEG_OPACITY = 0.9;       // transparência subtil das patas (1 = opaco)
+/* Efeito vidro nas patas (cutícula translúcida, como na fotografia de referência). false = patas opacas/semi-transparentes simples */
+const LEG_GLASS = true;
+const LEG_TRANSMISSION = 0.62;   // 0 = opaco · 1 = muito transparente
+const LEG_GLASS_ROUGHNESS = 0.32; // mais baixo = reflexos mais nítidos
+const LEG_GLASS_CLEARCOAT = 0.2;  // verniz brilhante por cima (0 = nenhum)
+const LEG_GLASS_REFLECT = 0.9;    // força dos reflexos do ambiente
+const LEG_AMBER = "#e5a750";     // cor da luz que atravessa o "vidro"
+/* Suavização: a página recalcula as normais. Arestas com ângulo menor que este valor ficam suaves;
+   mais alto = mais suave (180 = tudo suave), mais baixo mantém arestas vincadas. 0 = usar as normais do FBX. */
+const SMOOTH_ANGLE = 110;
+/* Vistas: az/pol em graus, d = distância relativa, t = alvo como fração das dimensões do modelo.
+   Após ORIENT, +Z = frente (cabeça/pedipalpos), +Y = cima. */
+const CAMS=[
+ {az:35, pol:65,d:1.00,t:[0,0,0]},          // visão geral 3/4, de frente
+ {az:15, pol:58,d:0.60,t:[0,0,0.18]},       // região anterior e pedipalpos
+ {az:90, pol:80,d:0.65,t:[0,0,-0.21]},      // lateral, abdómen
+ {az:180,pol:8, d:0.95,t:[0,0,0]}           // vista superior (cabeça para cima)
+];
+const STEP_CAM=[0,1,2,3];
+const HOTSPOTS=[
+ {n:"01",p:[0.30,0.2,0.26], t:"Pedipalpos com Tricobótrios",d:"Pinças sensoriais táteis que detetam vibrações no ar (sem veneno)."},
+ {n:"02",fixed:true,p:[0,0.2,0.06],    t:"Ausência de Olhos (Anoftalmia)",d:"Adaptação evolutiva à escuridão total dos tubos de lava."},
+ {n:"03",fixed:true,p:[0,0.2,-0.21],   t:"Opistossoma Despigmentado",d:"Exoesqueleto pálido e parcialmente amolecido, típico de troglóbios."}
+];
+/* ---- POSES POR ETAPA (por ossos) ----
+   Cada etapa é um objeto { "nome-do-osso (expressão regular)": rotação }. A rotação pode ser:
+     { lift: 10 }   levantar (+) ou baixar (−) o segmento, em graus, em relação ao chão
+     { swing: 10 }  abrir para o lado: para patas laterais, + = para a frente (cabeça);
+                    para ossos que apontam para a frente (pedipalpos), + = para fora
+     { x:, y:, z: } rotação bruta nos eixos locais do osso (usada pelo ?debug)
+   Os valores somam-se à pose original do osso. Várias chaves podem apanhar o mesmo osso.
+   Para afinar à vista, abra a página com ?debug no endereço (ex.: index.html?v=2&debug). */
+const POSES=[
+  {},                                                              // Etapa 1: pose original
+  { "^pedipalp[lr][1-3]$":{lift:14,swing:6} },                     // Etapa 2: pedipalpos erguidos e abertos, a "sentir"
+  { "^pedipalp[lr][1-3]$":{lift:-8},                               // Etapa 3: pedipalpos baixos e
+    "^(rightfirstlegstrlegrleg[12]|leftfirstlegjoint(16|18))$":{lift:16,swing:8} }, //          primeiro par de patas a explorar
+  {}                                                               // Etapa 4: pose original + repouso
+];
+const POSE_SPEED=4;          // rapidez da transição entre poses (mais alto = mais rápida)
+/* ---- ANIMAÇÃO DE REPOUSO (só na Etapa 4) ----
+   m = nome do osso (regex) · axis = lift | swing | x | y | z · amp = amplitude em graus · speed = ciclos por segundo
+   phase:'index' desfasa cada osso do mesmo grupo, para não se mexerem todos ao mesmo tempo. */
+const IDLE_ENABLED=true;
+const IDLE=[
+  {m:'^Spine[2-4]$',              axis:'swing',amp:1.2,speed:0.25},                 // o corpo baloiça ao de leve
+  {m:'^Spine[2-4]$',              axis:'lift', amp:0.8,speed:0.30},                 // respiração
+  {m:'^pedipalp[lr][1-3]$',       axis:'swing',amp:5.0,speed:0.45,phase:'index'},   // pedipalpos a sondar
+  {m:'^pedipalp[lr][1-3]$',       axis:'lift', amp:3.0,speed:0.35,phase:'index'},
+  {m:'^movablequelicer',          axis:'swing',amp:6.0,speed:0.70,phase:'index'},   // quelíceras
+  {m:'leg',                       axis:'swing',amp:2.0,speed:0.80,phase:'index'}    // patas a tremer
+];
+const DEBUG=new URLSearchParams(location.search).has('debug');
+/* ---- ANIMAÇÃO DO FBX (frames do Maya) ----
+   Se o FBX trouxer animação, esta substitui as POSES/IDLE por ossos de cima.
+   Pose normal -> (transição, 1 vez) -> ciclo repetido, a partir da etapa ANIM_TRIGGER_STEP. */
+const ANIM_FPS=24;               // taxa de fotogramas do Maya (o seu FBX está a 24)
+const ANIM_REST=[0,10];          // pose normal (a pose lida é a do primeiro frame, aplicada a TODOS os ossos)
+const ANIM_TRANS=[10,30];        // transição (toca uma vez)
+const ANIM_LOOP=[30,211];        // ciclo (repete)
+const ANIM_TRANS_SPEED=0.65;      // velocidade da transição (1 = normal; 0.65 = cerca de 50 % mais longa)
+const ANIM_TRIGGER_STEP=1;       // etapa em que arranca (0-3): 1 = Etapa 2, a dos pedipalpos
+const ANIM_FADE=0.5;             // segundos de mistura ao ENTRAR na animação
+const ANIM_FADE_OUT=1.8;         // segundos para a animação abrandar e voltar à pose normal
+/* ================================================ */
+
+const stage=document.querySelector('.stage'), host=$('gl'), fb=$('fb');
+const showMsg=(t,d)=>{fb.innerHTML=`<div><b>${t}</b>${d}</div>`;fb.classList.add('on')};
+showMsg('A carregar modelo…','');
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio,2),3)); // sobreamostragem: arestas mais suaves
+renderer.domElement.style.display='block';
+host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),0.04).texture;
+const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(3,5,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0xbfe9e4,0.6);rim.position.set(-4,3,-3);scene.add(rim);
+scene.add(new THREE.AmbientLight(0xffffff,0.2));
+
+const camera=new THREE.PerspectiveCamera(35,1,0.05,100);
+const controls=new OrbitControls(camera,renderer.domElement);
+Object.assign(controls,{enabled:false,enableDamping:true,dampingFactor:.08,minDistance:.5,maxDistance:8,screenSpacePanning:true});
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(host);resize();
+
+let model=null, dims=new THREE.Vector3(2,2,2), ready=false, tw=null;
+const BASE=3.8;
+function view(i){
+  const c=CAMS[i],t=new THREE.Vector3(c.t[0]*dims.x,c.t[1]*dims.y,c.t[2]*dims.z);
+  const az=THREE.MathUtils.degToRad(c.az),pl=THREE.MathUtils.degToRad(c.pol);
+  const p=t.clone().add(new THREE.Vector3(Math.sin(pl)*Math.sin(az),Math.cos(pl),Math.sin(pl)*Math.cos(az)).multiplyScalar(BASE*c.d));
+  return{p,t};
+}
+function aim(i,instant){
+  document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cam==i));
+  const v=view(i);
+  if(instant){camera.position.copy(v.p);controls.target.copy(v.t);camera.lookAt(v.t);return}
+  const t0=controls.target.clone();
+  const s0=new THREE.Spherical().setFromVector3(camera.position.clone().sub(t0));
+  const s1=new THREE.Spherical().setFromVector3(v.p.clone().sub(v.t));
+  let dth=s1.theta-s0.theta;dth=Math.atan2(Math.sin(dth),Math.cos(dth));
+  tw={start:performance.now(),dur:1000,t0,t1:v.t,s0,s1,dth};
+}
+
+/* hotspots */
+const hs=HOTSPOTS.map(h=>{
+  const b=document.createElement('button');b.className='hs';b.setAttribute('aria-expanded','false');
+  b.style.cssText='position:absolute;left:0;top:0;z-index:2;display:none;transition:opacity .2s';
+  b.innerHTML=`${h.n}<span class="tip" role="tooltip"><b>${h.t}</b>${h.d}</span>`;
+  b.onclick=()=>{const o=b.getAttribute('aria-expanded')==='true';
+    hs.forEach(x=>x.b.setAttribute('aria-expanded','false'));b.setAttribute('aria-expanded',String(!o))};
+  stage.appendChild(b);return{b,h};
+});
+const hsBtn=$('hsToggle');
+hsBtn.onclick=()=>{const on=hsBtn.getAttribute('aria-pressed')!=='true';
+  hsBtn.setAttribute('aria-pressed',String(on));hsBtn.textContent=on?'Ocultar números':'Mostrar números';
+  hs.forEach(o=>o.b.classList.toggle('off',!on))};
+const ray=new THREE.Raycaster();let frame=0;
+function placeHotspots(){
+  if(!model)return;
+  const w=host.clientWidth,h=host.clientHeight;frame++;
+  hs.forEach(o=>{
+    const P=o.P||new THREE.Vector3(o.h.p[0]*dims.x,o.h.p[1]*dims.y,o.h.p[2]*dims.z),v=P.clone().project(camera);
+    const x=(v.x*.5+.5)*w,y=(-v.y*.5+.5)*h;
+    o.b.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
+    o.b.classList.toggle('flip',x>w-250);
+    if(frame%(mixer?12:6)===0||o.hidden===undefined){
+      const dir=P.clone().sub(camera.position),dist=dir.length();ray.set(camera.position,dir.normalize());
+      const hit=ray.intersectObject(model,true);
+      o.hidden=v.z>1||(hit.length>0&&hit[0].distance<dist-(o.h.fixed?0.3:0.08));
+      o.b.classList.toggle('occ',o.hidden);
+    }
+  });
+}
+
+/* ---------- poses e animação por ossos ---------- */
+const bones=[],manual=new Map(),DEG=Math.PI/180,_e=new THREE.Euler(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion();
+let poseIdx=0,idleAmt=0,lastT=0,snapT=0;
+const norm=v=>Array.isArray(v)?[v[0]||0,v[1]||0,v[2]||0,0,0]:[v.x||0,v.y||0,v.z||0,v.lift||0,v.swing||0];
+function poseFor(i){
+  const out=new Map(),P=POSES[i]||{};
+  for(const key in P){const re=new RegExp(key,'i'),v=norm(P[key]);
+    bones.forEach(b=>{if(re.test(b.name)){const a=out.get(b)||[0,0,0,0,0];out.set(b,a.map((x,k)=>x+v[k]))}})}
+  return out;
+}
+function setPose(i){
+  poseIdx=i;const m=poseFor(i);bones.forEach(b=>{b.userData.tgt=m.get(b)||[0,0,0,0,0]});
+  console.log('Etapa '+(i+1)+': '+m.size+' ossos com pose'+(i===3&&IDLE_ENABLED?' + repouso':''));
+  clearTimeout(snapT);snapT=setTimeout(snapHotspots,1400);
+}
+function applyBones(now,dt){
+  const idleOn=poseIdx===3&&IDLE_ENABLED;
+  idleAmt+=((idleOn?1:0)-idleAmt)*(1-Math.exp(-dt*2));
+  const k=1-Math.exp(-dt*POSE_SPEED),t=now/1000;
+  bones.forEach(b=>{
+    const u=b.userData,tg=manual.get(b)||u.tgt,c=u.cur;
+    for(let a=0;a<5;a++)c[a]+=(tg[a]-c[a])*k;
+    const o=[c[0],c[1],c[2],c[3],c[4]];
+    if(idleAmt>0.001&&u.idle)for(const d of u.idle){
+      const v=Math.sin(t*d.speed*6.2832+d.phase)*d.amp*idleAmt;
+      o[{x:0,y:1,z:2,lift:3,swing:4}[d.axis]]+=v;
+    }
+    _e.set(o[0]*DEG,o[1]*DEG,o[2]*DEG,'XYZ');_q.setFromEuler(_e);
+    if(u.axS&&o[4])_q.premultiply(_q2.setFromAxisAngle(u.axS,o[4]*DEG));
+    if(u.axL&&o[3])_q.premultiply(_q2.setFromAxisAngle(u.axL,o[3]*DEG));
+    b.quaternion.copy(u.q0).multiply(_q);
+  });
+}
+function snapHotspots(){
+  if(!model)return;
+  hs.forEach(o=>{
+    if(o.h.fixed&&o.P)return;   /* 02 e 03 ficam onde foram colocadas, não acompanham o movimento */
+    const x=o.h.p[0]*dims.x,z=o.h.p[2]*dims.z;
+    ray.set(new THREE.Vector3(x,10,z),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObject(model,true);
+    o.P=hit.length?hit[0].point.clone().add(new THREE.Vector3(0,0.03,0)):null;
+    if(!hit.length)console.warn('Hotspot '+o.h.n+' sem superfície por baixo; a usar a posição configurada.');
+  });
+}
+/* Calibração: para cada osso, calcula (na pose original) os eixos locais que o levantam e o abrem para o lado */
+function calibrate(b){
+  const c=b.children.find(x=>x.isBone);if(!c)return;
+  const pb=new THREE.Vector3(),pc=new THREE.Vector3(),Qi=b.getWorldQuaternion(new THREE.Quaternion()).invert();
+  b.getWorldPosition(pb);c.getWorldPosition(pc);
+  const d=pc.clone().sub(pb);if(d.lengthSq()<1e-12)return;
+  const aL=new THREE.Vector3().crossVectors(d,new THREE.Vector3(0,1,0));
+  if(aL.lengthSq()<1e-10)aL.set(1,0,0);
+  let s;
+  if(Math.abs(d.x)>=Math.abs(d.z))s=d.x>0?-1:1;
+  else s=(Math.sign(pb.x+pc.x||1)*d.z>0)?1:-1;
+  b.userData.axL=aL.normalize().applyQuaternion(Qi).normalize();
+  b.userData.axS=new THREE.Vector3(0,s,0).applyQuaternion(Qi).normalize();
+}
+function collectBones(root){
+  root.updateMatrixWorld(true);
+  root.traverse(o=>{if(o.isBone){o.userData.q0=o.quaternion.clone();o.userData.cur=[0,0,0,0,0];o.userData.tgt=[0,0,0,0,0];bones.push(o)}});
+  bones.forEach(calibrate);
+  IDLE.forEach(e=>{const re=new RegExp(e.m,'i');
+    bones.filter(b=>re.test(b.name)).forEach((b,i)=>{(b.userData.idle=b.userData.idle||[]).push(
+      {axis:e.axis,amp:e.amp,speed:e.speed,phase:e.phase==='index'?i*0.9:(e.phase||0)})})});
+  window.__bones=bones;
+  console.log('Ossos no modelo: '+bones.length+' (com calibração: '+bones.filter(b=>b.userData.axL).length+')');
+  if(!bones.length)console.warn('O FBX não tem ossos (confirme que Skeleton e Skins estão marcados ao exportar).');
+}
+function buildDebug(){
+  if(!DEBUG||!bones.length)return;
+  const box=document.createElement('div');
+  box.style.cssText='position:absolute;left:12px;top:96px;z-index:8;background:rgba(21,16,12,.94);border:1px solid #3b2e24;border-radius:10px;padding:10px;font:12px system-ui,sans-serif;color:#efe6dc;width:250px;max-height:62%;overflow:auto';
+  const btn='background:#2d231b;border:1px solid #3b2e24;color:#efe6dc;border-radius:6px;padding:4px 8px;cursor:pointer';
+  const AX=[['lift','levantar'],['swing','abrir'],['x','x'],['y','y'],['z','z']];
+  box.innerHTML=`<b>Poses (debug)</b><select id="dbBone" style="width:100%;margin:6px 0;background:#2d231b;color:#efe6dc;border:1px solid #3b2e24;border-radius:6px;padding:4px">${bones.map((b,i)=>`<option value="${i}">${b.name}</option>`).join('')}</select>`+
+    AX.map(([a,l])=>`<label style="display:flex;align-items:center;gap:6px"><span style="width:50px">${l}</span><input type="range" id="db_${a}" min="-90" max="90" step="1" value="0" style="flex:1"><span id="dv_${a}" style="width:28px;text-align:right">0</span></label>`).join('')+
+    `<div style="margin-top:8px;display:flex;gap:6px"><button id="dbReset" style="${btn}">Repor osso</button><button id="dbCopy" style="${btn}">Copiar pose</button></div>`;
+  $('view').parentNode.appendChild(box);
+  const sel=box.querySelector('#dbBone'),cur=()=>bones[+sel.value],keys=['x','y','z','lift','swing'];
+  const show=()=>{const v=manual.get(cur())||[0,0,0,0,0];keys.forEach((a,i)=>{box.querySelector('#db_'+a).value=v[i];box.querySelector('#dv_'+a).textContent=v[i]})};
+  sel.onchange=show;
+  keys.forEach((a,i)=>box.querySelector('#db_'+a).oninput=e=>{
+    const v=(manual.get(cur())||[0,0,0,0,0]).slice();v[i]=+e.target.value;manual.set(cur(),v);box.querySelector('#dv_'+a).textContent=v[i]});
+  box.querySelector('#dbReset').onclick=()=>{manual.delete(cur());show()};
+  box.querySelector('#dbCopy').onclick=e=>{
+    const o={};manual.forEach((v,b)=>{if(v.some(x=>x)){const r={};keys.forEach((a,i)=>{if(v[i])r[a]=v[i]});o['^'+b.name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$']=r}});
+    const txt=JSON.stringify(o);console.log('Pose:\n'+txt);
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>e.target.textContent='Copiado ✓',()=>{e.target.textContent='Ver Console'});
+    setTimeout(()=>e.target.textContent='Copiar pose',1800)};
+}
+
+/* ---------- animação do FBX ---------- */
+let mixer=null,acts=null,animMode='rest',animOn=true,lastSnap=0;
+/* pose fixa: lê o valor de cada pista no frame indicado e segura-o em todos os ossos */
+function holdClip(clip,frame){
+  const t=frame/ANIM_FPS,tracks=clip.tracks.map(tr=>{
+    const v=Array.from(tr.createInterpolant().evaluate(t));
+    return new tr.constructor(tr.name,[0,1/ANIM_FPS],v.concat(v));
+  });
+  return new THREE.AnimationClip('rest',1/ANIM_FPS,tracks);
+}
+/* Amostra a animação frame a frame (em vez de cortar com subclip, que perde o último frame e deixa o ciclo "parar").
+   mode 'range': do frame f0 ao f1, inclusive (transição).
+   mode 'loop' : ciclo sem costura. Se o frame final repete o inicial, é descartado; no fim acrescenta-se uma chave
+                 igual à inicial, para a volta ao início ser um passo normal de 1 frame e não uma paragem. */
+function sampleTracks(clip,name,f0,f1,mode){
+  const info=clip.tracks.map(tr=>({tr,it:tr.createInterpolant(),n:tr.getValueSize()}));
+  const val=(o,f)=>Array.from(o.it.evaluate(f/ANIM_FPS));
+  let closed=false;
+  if(mode==='loop'){
+    closed=info.every(o=>{const a=val(o,f0),b=val(o,f1);
+      return o.n===4?Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])>0.99999:a.every((x,i)=>Math.abs(x-b[i])<1e-3)});
+  }
+  const last=mode==='loop'&&closed?f1-1:f1;
+  const tracks=info.map(o=>{
+    const times=[],values=[];
+    for(let f=f0;f<=last;f++){times.push((f-f0)/ANIM_FPS);values.push(...val(o,f))}
+    if(mode==='loop'){times.push((last+1-f0)/ANIM_FPS);values.push(...val(o,f0))}
+    return new o.tr.constructor(o.tr.name,times,values);
+  });
+  if(mode==='loop')console.log('Ciclo '+f0+'–'+f1+': '+(closed?'o frame '+f1+' é igual ao '+f0+', foi descartado para o ciclo não parar':'o frame '+f1+' difere do '+f0+', o ciclo fecha com 1 frame de transição'));
+  return new THREE.AnimationClip(name,-1,tracks);
+}
+function setupAnim(obj){
+  const clip=obj.animations&&obj.animations[0],tg=$('animToggle');
+  if(!clip||!clip.tracks.length){
+    console.warn('O FBX não tem animação (nenhuma curva de keyframes). A usar as poses por ossos de POSES/IDLE. Ao exportar, marque Animation e Bake Animation.');
+    return;
+  }
+  const fr=Math.round(clip.duration*ANIM_FPS);
+  console.log('Animação do FBX: "'+clip.name+'", '+clip.duration.toFixed(2)+' s ≈ '+fr+' frames a '+ANIM_FPS+' fps, '+clip.tracks.length+' pistas');
+  if(fr<ANIM_LOOP[1])console.warn('A animação acaba antes do frame '+ANIM_LOOP[1]+': confirme o intervalo exportado e ANIM_FPS.');
+  mixer=new THREE.AnimationMixer(obj);
+  acts={rest:mixer.clipAction(holdClip(clip,ANIM_REST[0])),trans:mixer.clipAction(sampleTracks(clip,'trans',ANIM_TRANS[0],ANIM_TRANS[1],'range')),loop:mixer.clipAction(sampleTracks(clip,'loop',ANIM_LOOP[0],ANIM_LOOP[1],'loop'))};
+  [acts.rest,acts.trans].forEach(a=>{a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true});
+  acts.loop.setLoop(THREE.LoopRepeat,Infinity);
+  mixer.addEventListener('finished',e=>{
+    if(e.action===acts.trans&&animMode==='anim'){acts.loop.timeScale=1;acts.loop.reset().fadeIn(0.15).play();acts.trans.fadeOut(0.15)}});
+  acts.rest.play();
+  tg.hidden=false;
+  tg.onclick=()=>{animOn=!animOn;syncToggle();syncAnim(window.__step)};
+}
+function syncToggle(){const tg=$('animToggle');tg.setAttribute('aria-pressed',String(animOn));tg.textContent=animOn?'Animação: ligada':'Animação: desligada'}
+function playAnim(){
+  if(!mixer||animMode==='anim')return;animMode='anim';
+  acts.rest.fadeOut(ANIM_FADE);acts.loop.stop();
+  acts.trans.timeScale=ANIM_TRANS_SPEED;acts.trans.reset().fadeIn(ANIM_FADE).play();
+}
+function stopAnim(){
+  if(!mixer||animMode==='rest')return;animMode='rest';
+  /* o movimento abranda até parar enquanto se mistura com a pose normal */
+  [acts.trans,acts.loop].forEach(a=>{if(a.isRunning()){a.fadeOut(ANIM_FADE_OUT);a.halt(ANIM_FADE_OUT)}});
+  acts.rest.reset().fadeIn(ANIM_FADE_OUT).play();
+}
+function syncAnim(i){if(!mixer)return;(window.__free?animOn:i>=ANIM_TRIGGER_STEP)?playAnim():stopAnim()}
+
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min((now-lastT)/1000||0.016,0.1);lastT=now;
+  if(mixer){mixer.update(dt);if(animMode==='anim'&&now-lastSnap>1500){lastSnap=now;snapHotspots()}}
+  else if(bones.length)applyBones(now,dt);
+  if(tw){
+    const k=Math.min((now-tw.start)/tw.dur,1),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,L=(a,b)=>a+(b-a)*e;
+    controls.target.lerpVectors(tw.t0,tw.t1,e);
+    const s=new THREE.Spherical(L(tw.s0.radius,tw.s1.radius),L(tw.s0.phi,tw.s1.phi),tw.s0.theta+tw.dth*e);
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));
+    if(k===1)tw=null;
+  }
+  controls.update();renderer.render(scene,camera);placeHotspots();
+}
+requestAnimationFrame(tick);
+
+function recolorLegs(root){
+  const red=new THREE.Color(LEG_RED),orange=new THREE.Color(LEG_ORANGE),meshes=[],c=new THREE.Color();
+  root.traverse(m=>{if(m.isMesh&&LEG_MATCH.test(m.name+' '+(m.parent?m.parent.name:'')))meshes.push(m)});
+  if(!meshes.length){ // sem correspondência por nome: usar os objetos sem textura (as patas)
+    root.traverse(m=>{if(m.isMesh&&!m.userData.hadMap)meshes.push(m)});
+    if(meshes.length)console.info('Patas detetadas automaticamente (objetos sem textura):',meshes.map(m=>m.name||'(sem nome)'));
+  }
+  if(!meshes.length){console.warn('Nenhum objeto de patas encontrado. Ajuste LEG_MATCH aos nomes listados acima.');return}
+  const apply=(m,col)=>{
+    m.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));
+    (Array.isArray(m.material)?m.material:[m.material]).forEach(mt=>{
+      mt.map=null;mt.color.setScalar(DIFFUSE);mt.vertexColors=true;
+      if(LEG_GLASS){
+        mt.transmission=LEG_TRANSMISSION;mt.thickness=0.06;mt.ior=1.45;
+        mt.attenuationColor=new THREE.Color(LEG_AMBER);mt.attenuationDistance=0.12;
+        mt.roughness=LEG_GLASS_ROUGHNESS;mt.clearcoat=LEG_GLASS_CLEARCOAT;mt.clearcoatRoughness=0.22;
+        mt.specularIntensity=0.6;mt.envMapIntensity=LEG_GLASS_REFLECT;
+        mt.transparent=false;mt.opacity=1;
+      }else{mt.transparent=LEG_OPACITY<1;mt.opacity=LEG_OPACITY}
+      mt.depthWrite=true;mt.needsUpdate=true});
+  };
+  if(meshes.length>=8){
+    /* patas feitas de vários segmentos: em cada segmento, vermelho nas pontas (articulações) e laranja no meio */
+    const inner=new THREE.Color(LEG_INNER_RED),vv=new THREE.Vector3();let rmin=Infinity,rmax=0;
+    meshes.forEach(m=>{const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){vv.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);const r=Math.hypot(vv.x,vv.z);if(r<rmin)rmin=r;if(r>rmax)rmax=r}});
+    meshes.forEach(m=>{
+      const g=m.geometry,p=g.attributes.position;g.computeBoundingBox();
+      const b=g.boundingBox,s=b.getSize(new THREE.Vector3()),ax=(s.x>=s.y&&s.x>=s.z)?'x':(s.y>=s.z?'y':'z'),lo=b.min[ax],len=s[ax]||1;
+      const col=new Float32Array(p.count*3),get=ax==='x'?i=>p.getX(i):ax==='y'?i=>p.getY(i):i=>p.getZ(i);
+      for(let i=0;i<p.count;i++){
+        const t=Math.min(Math.max((get(i)-lo)/len,0),1),w=Math.pow(Math.sin(Math.PI*t),LEG_RED_SPREAD);
+        c.copy(red).lerp(orange,w);
+        vv.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);
+        const rn=(Math.hypot(vv.x,vv.z)-rmin)/((rmax-rmin)||1),k=Math.pow(Math.max(1-rn/LEG_INNER_REACH,0),1.5)*LEG_INNER_STRENGTH;
+        c.lerp(inner,k);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+      }
+      apply(m,col);
+    });
+  }else{
+    /* poucas peças: gradiente ao longo da distância ao corpo, vermelho-laranja-vermelho-laranja-vermelho */
+    const stops=[red,orange,red,orange,red],v=new THREE.Vector3(),all=[];let min=Infinity,max=0;
+    meshes.forEach(m=>{
+      const p=m.geometry.attributes.position,d=new Float32Array(p.count);
+      for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);d[i]=v.length();min=Math.min(min,d[i]);max=Math.max(max,d[i])}
+      all.push(d);
+    });
+    meshes.forEach((m,k)=>{
+      const d=all[k],col=new Float32Array(d.length*3);
+      for(let i=0;i<d.length;i++){
+        const t=Math.min(Math.max((d[i]-min)/((max-min)||1),0),1),f=t*(stops.length-1),j=Math.min(Math.floor(f),stops.length-2);
+        c.copy(stops[j]).lerp(stops[j+1],f-j);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;
+      }
+      apply(m,col);
+    });
+  }
+}
+
+/* carregar FBX */
+const tex=TEXTURE_URL?new THREE.TextureLoader().load(TEXTURE_URL):null;
+if(tex)tex.colorSpace=THREE.SRGBColorSpace;
+new FBXLoader().load(MODEL_URL,obj=>{
+  obj.rotation.set(...ORIENT.map(d=>THREE.MathUtils.degToRad(d)));
+  obj.traverse(m=>{
+    if(!m.isMesh)return;
+    if(m.isSkinnedMesh)m.frustumCulled=false;
+    if(SMOOTH_ANGLE>0){
+      try{m.geometry=toCreasedNormals(m.geometry,THREE.MathUtils.degToRad(SMOOTH_ANGLE))}
+      catch(e){console.warn('Suavização falhou, a usar normais originais',e);if(!m.geometry.attributes.normal)m.geometry.computeVertexNormals()}
+    }else if(!m.geometry.attributes.normal)m.geometry.computeVertexNormals();
+    const old=Array.isArray(m.material)?m.material:[m.material];
+    m.userData.hadMap=old.some(o=>o.map);
+    const nm=old.map(o=>{
+      const map=tex||o.map||null;if(map)map.colorSpace=THREE.SRGBColorSpace;
+      const mat=new THREE.MeshPhysicalMaterial({
+        color:map?new THREE.Color().setScalar(DIFFUSE):(o.color?o.color.clone().multiplyScalar(DIFFUSE):new THREE.Color().setScalar(0.8*DIFFUSE)),map,
+        vertexColors:!map&&!!m.geometry.attributes.color,
+        roughness:ROUGHNESS,metalness:0,specularIntensity:0.6,
+        clearcoat:CLEARCOAT,clearcoatRoughness:CLEARCOAT_ROUGHNESS,
+        envMapIntensity:ENV_INTENSITY,side:THREE.DoubleSide});
+      const isFang=FANG_MATCH.test(m.name+' '+(m.parent?m.parent.name:'')),con=isFang?FANG_CONTRAST:BODY_CONTRAST,dk=isFang?FANG_DARKEN:1;
+      if(map&&(con!==1||BODY_SATURATION!==1||dk!==1)){
+        mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',
+          `#include <map_fragment>
+          { float l=dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722));
+            vec3 c=mix(vec3(l),diffuseColor.rgb,${BODY_SATURATION.toFixed(3)});
+            diffuseColor.rgb=pow(max(c,vec3(0.0)),vec3(${con.toFixed(3)}))*${dk.toFixed(3)}; }`)};
+        mat.customProgramCacheKey=()=>'grade-'+con+'-'+dk;
+      }
+      return mat;
+    });
+    m.material=Array.isArray(m.material)?nm:nm[0];
+  });
+  const group=new THREE.Group();group.add(obj);
+  const box=new THREE.Box3().setFromObject(obj),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
+  obj.position.sub(c);group.scale.setScalar(2/Math.max(sz.x,sz.y,sz.z));
+  scene.add(group);group.updateMatrixWorld(true);model=group;
+  const names=[];group.traverse(m=>{if(m.isMesh)names.push(m.name||'(sem nome)')});
+  console.log('Objetos no modelo:',names);
+  console.log('Presas detetadas:',names.filter(n=>FANG_MATCH.test(n)));
+  if(LEG_RECOLOR)recolorLegs(group);
+  dims=new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());
+  collectBones(group);
+  setupAnim(obj);
+  setPose(window.__step);buildDebug();syncAnim(window.__step);
+  snapHotspots();
+  ready=true;fb.classList.remove('on');
+  hs.forEach(o=>o.b.style.display='');
+  aim(STEP_CAM[window.__step],true);if(window.__free)enable();
+},undefined,err=>{
+  console.error(err);
+  const local=location.protocol==='file:';
+  showMsg('Não foi possível carregar o modelo',
+    `Ficheiro procurado: <code>${MODEL_URL}</code><br>`+
+    (local?'A página está a ser aberta como ficheiro local (<code>file://</code>), o que o browser bloqueia. Abra-a através de um servidor local, por exemplo <code>python -m http.server 8000</code> na pasta e depois <code>http://localhost:8000/3d-interativo.html</code>.'
+          :'Confirme o nome e o caminho do ficheiro e veja o separador Console (F12) para mais detalhes.'));
+});
+
+function enable(){controls.enabled=true;$('hint').textContent='Arraste para rodar, role para fazer zoom'}
+API.step=i=>{if(ready){aim(STEP_CAM[i]);setPose(i);syncAnim(i)}};
+API.unlock=()=>{if(ready){enable();if(mixer){animOn=animMode==='anim';syncToggle();}}};
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>aim(+b.dataset.cam));
+};
+</script>
+</body>
+</html>
