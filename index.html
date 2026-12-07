@@ -367,7 +367,7 @@ window.__imported=true;
 
 /* ================= CONFIGURAÇÃO ================= */
 const Q=new URLSearchParams(location.search);
-/* Níveis de qualidade: 0 completo · 1 leve (sem vidro, resolução menor) · 2 seguro (sem reflexos nem suavização).
+/* Em ecrãs tácteis o nível por omissão é o 1. Níveis de qualidade: 0 completo · 1 leve (sem vidro, resolução menor) · 2 seguro (sem reflexos nem suavização).
    Sobe sozinho se o dispositivo falhar (erro de gráficos, página fechada pelo browser, demasiado lento) e fica guardado neste dispositivo.
    Forçar: ?lite, ?safe ou ?full (repõe o nível completo). */
 const LV_KEY='c3d_nivel';
@@ -375,11 +375,12 @@ let LEVEL=0,stored=null;
 try{stored=JSON.parse(localStorage.getItem(LV_KEY)||'null')}catch(e){}
 if(stored){LEVEL=stored.lvl||0;if(stored.state==='loading'&&Date.now()-stored.t<30000)LEVEL=Math.min(2,LEVEL+1)}
 if(Q.has('safe'))LEVEL=2;else if(Q.has('lite'))LEVEL=Math.max(LEVEL,1);else if(Q.has('full'))LEVEL=0;
-else if(LEVEL===0&&matchMedia('(pointer:coarse)').matches&&((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3))LEVEL=1;
+else if(LEVEL===0&&matchMedia('(pointer:coarse)').matches)LEVEL=1;   // telemóveis e tablets arrancam no modo leve: se o browser fecha a página por falta de memória, não há como recuperar
 const LITE=LEVEL>=1,SAFE=LEVEL>=2;
 const saveLevel=st=>{try{localStorage.setItem(LV_KEY,JSON.stringify({lvl:LEVEL,state:st,t:Date.now()}))}catch(e){}};
 saveLevel('loading');
 let escalated=false;
+const modeTag=()=>'<br><small>modo '+['completo','leve','seguro'][Math.min(LEVEL,2)]+'</small>';
 const escalate=why=>{
   if(escalated)return;escalated=true;console.warn('A baixar a qualidade: '+why);
   if(LEVEL<2){LEVEL++;saveLevel('loading');showMsg('A tentar um modo mais leve…','');setTimeout(()=>location.reload(),600)}
@@ -422,7 +423,7 @@ const LEG_GLASS_REFLECT = 0.9;    // força dos reflexos do ambiente
 const LEG_AMBER = "#e5a750";     // cor da luz que atravessa o "vidro"
 /* Suavização: a página recalcula as normais. Arestas com ângulo menor que este valor ficam suaves;
    mais alto = mais suave (180 = tudo suave), mais baixo mantém arestas vincadas. 0 = usar as normais do FBX. */
-const SMOOTH_ANGLE = SAFE?0:110;
+const SMOOTH_ANGLE = LITE?0:110;
 /* Vistas: az/pol em graus, d = distância relativa, t = alvo como fração das dimensões do modelo.
    Após ORIENT, +Z = frente (cabeça/pedipalpos), +Y = cima. */
 const CAMS=[
@@ -545,7 +546,7 @@ function placeHotspots(){
     const x=(v.x*.5+.5)*w,y=(-v.y*.5+.5)*h;
     o.b.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;
     o.b.classList.toggle('flip',x>w-250);
-    if(frame%(mixer?12:6)===0||o.hidden===undefined){
+    if(frame%(LITE?40:(mixer?12:6))===0||o.hidden===undefined){
       const dir=P.clone().sub(camera.position),dist=dir.length();ray.set(camera.position,dir.normalize());
       const hit=ray.intersectObject(model,true);
       o.hidden=v.z>1||(hit.length>0&&hit[0].distance<dist-(o.h.fixed?0.3:0.08));
@@ -714,7 +715,7 @@ function syncAnim(i){if(!mixer)return;(window.__free?animOn:i>=ANIM_TRIGGER_STEP
 function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min((now-lastT)/1000||0.016,0.1);lastT=now;
-  if(mixer){mixer.update(dt);if(animMode==='anim'&&now-lastSnap>1500){lastSnap=now;snapHotspots()}}
+  if(mixer){mixer.update(dt);if(animMode==='anim'&&now-lastSnap>(LITE?4000:1500)){lastSnap=now;snapHotspots()}}
   else if(bones.length)applyBones(now,dt);
   if(tw){
     const k=Math.min((now-tw.start)/tw.dur,1),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,L=(a,b)=>a+(b-a)*e;
@@ -787,10 +788,10 @@ function recolorLegs(root){
 /* carregar FBX */
 const tex=TEXTURE_URL?new THREE.TextureLoader().load(TEXTURE_URL):null;
 if(tex)tex.colorSpace=THREE.SRGBColorSpace;
-const onModel=obj=>{
+const onModel=async obj=>{
   obj.rotation.set(...ORIENT.map(d=>THREE.MathUtils.degToRad(d)));
-  obj.traverse(m=>{
-    if(!m.isMesh)return;
+  const meshes=[];obj.traverse(m=>{if(m.isMesh)meshes.push(m)});
+  const prep=m=>{
     if(m.isSkinnedMesh)m.frustumCulled=false;
     if(SMOOTH_ANGLE>0){
       try{m.geometry=toCreasedNormals(m.geometry,THREE.MathUtils.degToRad(SMOOTH_ANGLE))}
@@ -819,7 +820,11 @@ const onModel=obj=>{
       return mat;
     });
     m.material=Array.isArray(m.material)?nm:nm[0];
-  });
+  };
+  for(let i=0;i<meshes.length;i++){
+    prep(meshes[i]);
+    if(i%3===2||i===meshes.length-1){lastProg=Date.now();showMsg('A preparar o modelo…',(i+1)+' / '+meshes.length+modeTag());await new Promise(r=>setTimeout(r,0))}
+  }
   const group=new THREE.Group();group.add(obj);
   const box=new THREE.Box3().setFromObject(obj),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
   obj.position.sub(c);group.scale.setScalar(2/Math.max(sz.x,sz.y,sz.z));
@@ -849,11 +854,11 @@ let lastProg=Date.now();
 const fl=new THREE.FileLoader();fl.setResponseType('arraybuffer');
 fl.load(MODEL_URL,async buf=>{
   lastProg=Date.now();
-  showMsg('A processar o modelo…','Pode demorar uns segundos em telemóveis mais lentos.');
+  showMsg('A processar o modelo…','Pode demorar uns segundos em telemóveis mais lentos.'+modeTag());
   await new Promise(r=>setTimeout(r,80));
-  try{onModel(new FBXLoader().parse(buf,MODEL_URL.replace(/[^/]*$/,'')))}
+  try{await onModel(new FBXLoader().parse(buf,MODEL_URL.replace(/[^/]*$/,'')))}
   catch(e){console.error(e);escalate('erro ao processar o modelo')}
-},xhr=>{lastProg=Date.now();if(xhr&&xhr.loaded)showMsg('A carregar modelo…',(xhr.loaded/1048576).toFixed(1)+' MB')},onErr);
+},xhr=>{lastProg=Date.now();if(xhr&&xhr.loaded)showMsg('A carregar modelo…',(xhr.loaded/1048576).toFixed(1)+' MB'+modeTag())},onErr);
 const watchdog=setInterval(()=>{if(ready){clearInterval(watchdog);return}if(Date.now()-lastProg>60000){clearInterval(watchdog);escalate('demasiado lento')}},5000);
 
 function enable(){controls.enabled=true;$('hint').textContent='Arraste para rodar, role para fazer zoom'}
