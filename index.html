@@ -253,6 +253,7 @@ const STEPS=[
 ];
 const $=id=>document.getElementById(id);
 const RO=window.ResizeObserver||class{constructor(f){this.f=f}observe(){addEventListener('resize',this.f);addEventListener('orientationchange',this.f);setTimeout(this.f,50)}};
+const BUILD='07dez-3';   /* só serve para o modelo não ficar preso em cache; não é mostrada no ecrã */
 function failMsg(t,d){const f=$('fb');f.innerHTML='<div><b>'+t+'</b>'+d+'</div>';f.classList.add('on')}
 let step=0, free=false;
 
@@ -344,6 +345,8 @@ function choose(mode){
   if(mode==="st"){document.querySelectorAll("[data-src]").forEach(i=>i.src=i.dataset.src);imgEl.src=PHOTO;showSt(0,true)}
   else{const go=()=>{
     if(!window.start3D){failMsg('Não foi possível iniciar o visualizador 3D','O browser não conseguiu executar o código do visualizador. Atualize o browser ou tente outro.');return}
+    failMsg('A iniciar o visualizador…','');
+    setTimeout(()=>{if(!window.__imported)failMsg('A ligação está lenta','Ao fim de 25 s ainda não foi possível obter o three.js (cdn.jsdelivr.net). Verifique a ligação à internet ou se esse endereço está bloqueado.')},25000);
     window.start3D().catch(e=>{console.error(e);if(window.__imported&&window.__escalate){window.__escalate('erro de inicialização');return}failMsg('Não foi possível iniciar o visualizador 3D','Falhou o carregamento do three.js ('+(e&&e.message?e.message:e)+'). Confirme a ligação à internet e, em browsers antigos, atualize o browser.')})};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go()}
 }
 
@@ -388,7 +391,7 @@ const escalate=why=>{
 };
 window.__escalate=escalate;
 console.log('Nível de qualidade: '+LEVEL+(LEVEL?' (modo leve)':''));
-const MODEL_URL  = "./model/pseudoscorpion.fbx";  // caminho do modelo
+const MODEL_URL  = "./model/pseudoscorpion.fbx?b="+BUILD;  // caminho do modelo
 const TEXTURE_URL = "";                           // opcional: PNG/JPG cozinhado, ex. "./model/textura.png"
 const ORIENT = [0,180,0];                           // rotação extra em graus [x,y,z] se o modelo estiver deitado/virado
 /* Brilho do material (0 a 1). Mais rugosidade = mais mate; mais verniz = reflexo brilhante tipo quitina. */
@@ -482,7 +485,7 @@ const ANIM_FADE_OUT=1.8;         // segundos para a animação abrandar e voltar
 
 const stage=document.querySelector('.stage'), host=$('gl'), fb=$('fb');
 const showMsg=(t,d)=>{fb.innerHTML=`<div><b>${t}</b>${d}</div>`;fb.classList.add('on')};
-showMsg('A carregar modelo…','');
+showMsg('A carregar modelo…',modeTag());
 
 {const c=document.createElement('canvas');if(!c.getContext('webgl2')){saveLevel('ok');showMsg('Este dispositivo não suporta o visualizador 3D','Faltam funções gráficas (WebGL 2). Tente noutro browser ou dispositivo.');return}}
 const renderer=new THREE.WebGLRenderer({antialias:!LITE,alpha:true,powerPreference:'high-performance'});
@@ -869,4 +872,3 @@ document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>aim(+b.dataset.
 </script>
 </body>
 </html>
- 
